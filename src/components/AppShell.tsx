@@ -30,16 +30,17 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
   requireAuth?: boolean;
   requireSuperadmin?: boolean;
+  public?: boolean;
   group: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { group: "Overview", label: "Public Portal", href: "/", icon: Globe },
+  { group: "Overview", label: "Public Dashboard", href: "/", icon: Globe, public: true },
   { group: "Overview", label: "Command Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { group: "JADF Forum", label: "Partner Registry", href: "/partners", icon: Building2 },
+  { group: "JADF Forum", label: "Partner Registry", href: "/partners", icon: Building2, public: true },
   { group: "JADF Forum", label: "Partner Action Plans", href: "/action-plans", icon: ClipboardList },
-  { group: "JADF Forum", label: "District Imihigo", href: "/imihigo", icon: Target },
-  { group: "JADF Forum", label: "Linkage Matrix", href: "/linkage", icon: Link2 },
+  { group: "JADF Forum", label: "District Imihigo", href: "/imihigo", icon: Target, public: true },
+  { group: "JADF Forum", label: "Linkage Matrix", href: "/linkage", icon: Link2, public: true },
   { group: "Rubavu-PSF", label: "PSF Members", href: "/members", icon: Users, requireAuth: true },
   { group: "Rubavu-PSF", label: "Contributions & Pay", href: "/contributions", icon: Wallet, requireAuth: true },
   { group: "Outputs", label: "Reports Center", href: "/reports", icon: FileSpreadsheet },
@@ -59,14 +60,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const visibleItems = NAV_ITEMS.filter((item) => {
+    // Anonymous visitors get a consistent public dashboard, not the internal workspace.
+    if (!actor?.authenticated && !item.public) return false;
     if (item.requireSuperadmin && !isSuperadmin) return false;
     return true;
   });
 
   const activeItem =
-    NAV_ITEMS.find((i) =>
+    visibleItems.find((i) =>
       i.href === "/" ? pathname === "/" : pathname.startsWith(i.href)
-    ) ?? NAV_ITEMS[0];
+    ) ?? visibleItems[0] ?? NAV_ITEMS[0];
 
   const SidebarContent = (
     <div className="flex flex-col h-full bg-kivu-900 text-slate-100">
@@ -270,7 +273,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Rubavu District JADF Icyerekezo &amp; Private Sector Federation (PSF) Unified Portal
           </span>
           <span>
-            PCI-safe tokenized sandbox payments • Sample records are illustrative
+            {actor?.authenticated
+              ? "PCI-safe tokenized sandbox payments • Sample records are illustrative"
+              : "Public overview • Sign in to access workspace tools and reports"}
           </span>
         </footer>
       </div>

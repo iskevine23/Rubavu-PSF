@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Building2,
   AlertTriangle,
@@ -26,11 +27,17 @@ import {
 import { useAuth } from "@/components/AuthProvider";
 
 export default function DashboardPage() {
-  const { actor, hasPerm } = useAuth();
+  const { actor, hasPerm, loading } = useAuth();
+  const router = useRouter();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!loading && !actor?.authenticated) router.replace("/");
+  }, [actor?.authenticated, loading, router]);
+
+  useEffect(() => {
+    if (!actor?.authenticated) return;
     fetch("/api/dashboard", { cache: "no-store" })
       .then((r) => r.json())
       .then((j: { summary?: DashboardSummary; error?: string }) => {
@@ -38,7 +45,16 @@ export default function DashboardPage() {
         else setError(j.error || "Failed to load dashboard.");
       })
       .catch(() => setError("Network error loading dashboard."));
-  }, []);
+  }, [actor?.authenticated]);
+
+  if (loading || !actor?.authenticated) {
+    return (
+      <div className="flex items-center justify-center py-24 text-slate-500 gap-2 text-sm">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Opening Public Dashboard…
+      </div>
+    );
+  }
 
   if (error) {
     return <div className="card p-8 text-center text-sm text-rose-700">{error}</div>;
